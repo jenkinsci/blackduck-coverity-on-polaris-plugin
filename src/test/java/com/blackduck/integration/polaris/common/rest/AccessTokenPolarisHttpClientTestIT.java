@@ -3,7 +3,6 @@ package com.blackduck.integration.polaris.common.rest;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import com.blackduck.integration.exception.IntegrationException;
 import com.blackduck.integration.log.LogLevel;
 import com.blackduck.integration.log.PrintStreamIntLogger;
 import com.blackduck.integration.rest.HttpMethod;
@@ -14,14 +13,14 @@ import com.blackduck.integration.rest.request.Request;
 import com.blackduck.integration.rest.response.Response;
 import com.blackduck.integration.rest.support.AuthenticationSupport;
 import com.google.gson.Gson;
-import java.io.IOException;
 import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class AccessTokenPolarisHttpClientTestIT {
-    public static final String ENV_POLARIS_URL = "TEST_POLARIS_URL";
-    public static final String ENV_POLARIS_ACCESS_TOKEN = "POLARIS_ACCESS_TOKEN";
+class AccessTokenPolarisHttpClientTestIT {
+
+    private static final String ENV_POLARIS_URL = "TEST_POLARIS_URL";
+    private static final String ENV_POLARIS_ACCESS_TOKEN = "POLARIS_ACCESS_TOKEN";
 
     private static final String VALID_SPEC = "/api/common/v0/branches?page[offset]=0&page[limit]=10";
     private static final String VALID_MIME_TYPE = "application/vnd.api+json";
@@ -33,7 +32,7 @@ public class AccessTokenPolarisHttpClientTestIT {
     private Gson gson;
 
     @BeforeEach
-    public void setup() throws IntegrationException {
+    void beforeEach() throws Exception {
         String url = System.getenv(AccessTokenPolarisHttpClientTestIT.ENV_POLARIS_URL);
         assumeTrue(StringUtils.isNotBlank(url));
         baseUrl = new HttpUrl(url);
@@ -43,7 +42,7 @@ public class AccessTokenPolarisHttpClientTestIT {
     }
 
     @Test
-    public void validRequestTest() throws IntegrationException, IOException {
+    void validRequestTest() throws Exception {
         assumeTrue(StringUtils.isNotBlank(accessToken));
 
         AccessTokenPolarisHttpClient httpClient = new AccessTokenPolarisHttpClient(
@@ -65,7 +64,7 @@ public class AccessTokenPolarisHttpClientTestIT {
     }
 
     @Test
-    public void testSuccessConnectionResult() {
+    void testSuccessConnectionResult() {
         assumeTrue(StringUtils.isNotBlank(accessToken));
 
         AccessTokenPolarisHttpClient httpClient = new AccessTokenPolarisHttpClient(
@@ -81,7 +80,7 @@ public class AccessTokenPolarisHttpClientTestIT {
     }
 
     @Test
-    public void testFailureConnectionResult() {
+    void testFailureConnectionResult() {
         assumeTrue(StringUtils.isNotBlank(accessToken));
 
         AccessTokenPolarisHttpClient httpClient = new AccessTokenPolarisHttpClient(
@@ -97,7 +96,7 @@ public class AccessTokenPolarisHttpClientTestIT {
     }
 
     @Test
-    public void invalidMimeTypeTest() throws IntegrationException, IOException {
+    void invalidMimeTypeTest() throws Exception {
         assumeTrue(StringUtils.isNotBlank(accessToken));
 
         AccessTokenPolarisHttpClient httpClient = new AccessTokenPolarisHttpClient(

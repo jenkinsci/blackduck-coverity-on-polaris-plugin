@@ -1,8 +1,8 @@
 package com.blackduck.integration.jenkins.polaris.extensions.global;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.blackduck.integration.jenkins.wrapper.BlackduckCredentialsHelper;
 import com.blackduck.integration.jenkins.wrapper.JenkinsProxyHelper;
@@ -17,26 +17,25 @@ import hudson.util.ListBoxModel;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.IOException;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
-import javax.servlet.ServletException;
 import javax.servlet.ServletOutputStream;
-import javax.xml.parsers.ParserConfigurationException;
 import jenkins.model.Jenkins;
 import org.apache.commons.io.FileUtils;
-import org.junit.Rule;
-import org.junit.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.jvnet.hudson.test.JenkinsRule;
+import org.jvnet.hudson.test.junit.jupiter.WithJenkins;
 import org.kohsuke.stapler.StaplerRequest;
 import org.kohsuke.stapler.StaplerResponse;
 import org.kohsuke.stapler.compression.FilterServletOutputStream;
 import org.mockito.Mockito;
 
-public class PolarisGlobalConfigTest {
+@WithJenkins
+class PolarisGlobalConfigTest {
 
-    public static final String POLARIS_TOKEN = "testToken";
+    private static final String POLARIS_TOKEN = "testToken";
     private static final String POLARIS_URL = "https://polaris.domain.com";
     private static final String INVALID_URL = "polaris.domain.com";
     private static final String POLARIS_CREDENTIALS_ID = "123";
@@ -49,12 +48,15 @@ public class PolarisGlobalConfigTest {
             + "  <polarisTimeout>120</polarisTimeout>\n"
             + "</com.blackduck.integration.jenkins.polaris.extensions.global.PolarisGlobalConfig>";
 
-    @Rule
-    public JenkinsRule jenkinsRule = new JenkinsRule();
+    private JenkinsRule jenkinsRule;
+
+    @BeforeEach
+    void beforeEach(JenkinsRule rule) {
+        jenkinsRule = rule;
+    }
 
     @Test
-    public void testInvalidUrl() {
-
+    void testInvalidUrl() {
         // This config should be found to be invalid (invalid URL)
         PolarisGlobalConfig detectGlobalConfig = new PolarisGlobalConfig();
         FormValidation formValidation =
@@ -66,8 +68,7 @@ public class PolarisGlobalConfigTest {
     }
 
     @Test
-    public void testInvalidCredentialsId() {
-
+    void testInvalidCredentialsId() {
         // This config should be found to be invalid (invalid credentials ID)
         PolarisGlobalConfig detectGlobalConfig = new PolarisGlobalConfig();
         FormValidation formValidation =
@@ -78,29 +79,27 @@ public class PolarisGlobalConfigTest {
     }
 
     @Test
-    public void testValidConfig() {
-        PolarisServerConfigBuilder mockedServerConfigBuilder = Mockito.mock(PolarisServerConfigBuilder.class);
-        Mockito.when(mockedServerConfigBuilder.setUrl(POLARIS_URL)).thenReturn(mockedServerConfigBuilder);
-        Mockito.when(mockedServerConfigBuilder.setTimeoutInSeconds(POLARIS_TIMEOUT_INT))
-                .thenReturn(mockedServerConfigBuilder);
-        PolarisServerConfig mockedServerConfig = Mockito.mock(PolarisServerConfig.class);
-        Mockito.when(mockedServerConfigBuilder.build()).thenReturn(mockedServerConfig);
-        AccessTokenPolarisHttpClient mockedHttpClient = Mockito.mock(AccessTokenPolarisHttpClient.class);
-        Mockito.when(mockedServerConfig.createPolarisHttpClient(Mockito.any(IntLogger.class)))
+    void testValidConfig() {
+        PolarisServerConfigBuilder mockedServerConfigBuilder = mock(PolarisServerConfigBuilder.class);
+        when(mockedServerConfigBuilder.setUrl(POLARIS_URL)).thenReturn(mockedServerConfigBuilder);
+        when(mockedServerConfigBuilder.setTimeoutInSeconds(POLARIS_TIMEOUT_INT)).thenReturn(mockedServerConfigBuilder);
+        PolarisServerConfig mockedServerConfig = mock(PolarisServerConfig.class);
+        when(mockedServerConfigBuilder.build()).thenReturn(mockedServerConfig);
+        AccessTokenPolarisHttpClient mockedHttpClient = mock(AccessTokenPolarisHttpClient.class);
+        when(mockedServerConfig.createPolarisHttpClient(Mockito.any(IntLogger.class)))
                 .thenReturn(mockedHttpClient);
-        Mockito.when(mockedHttpClient.attemptConnection()).thenReturn(ConnectionResult.SUCCESS(200));
+        when(mockedHttpClient.attemptConnection()).thenReturn(ConnectionResult.SUCCESS(200));
 
         // This config should be found to be valid
-        PolarisGlobalConfig polarisGlobalConfig = Mockito.mock(PolarisGlobalConfig.class);
-        Mockito.when(polarisGlobalConfig.createPolarisServerConfigBuilder(
+        PolarisGlobalConfig polarisGlobalConfig = mock(PolarisGlobalConfig.class);
+        when(polarisGlobalConfig.createPolarisServerConfigBuilder(
                         Mockito.any(),
                         Mockito.any(),
                         Mockito.eq(POLARIS_URL),
                         Mockito.eq(POLARIS_CREDENTIALS_ID),
                         Mockito.eq(POLARIS_TIMEOUT_INT)))
                 .thenReturn(mockedServerConfigBuilder);
-        Mockito.when(polarisGlobalConfig.doTestPolarisConnection(
-                        POLARIS_URL, POLARIS_CREDENTIALS_ID, POLARIS_TIMEOUT_STRING))
+        when(polarisGlobalConfig.doTestPolarisConnection(POLARIS_URL, POLARIS_CREDENTIALS_ID, POLARIS_TIMEOUT_STRING))
                 .thenCallRealMethod();
 
         FormValidation formValidation = polarisGlobalConfig.doTestPolarisConnection(
@@ -110,13 +109,13 @@ public class PolarisGlobalConfigTest {
     }
 
     @Test
-    public void testCreatePolarisServerConfigBuilder() {
-        BlackduckCredentialsHelper blackduckCredentialsHelper = Mockito.mock(BlackduckCredentialsHelper.class);
-        Mockito.when(blackduckCredentialsHelper.getApiTokenByCredentialsId(POLARIS_CREDENTIALS_ID))
+    void testCreatePolarisServerConfigBuilder() {
+        BlackduckCredentialsHelper blackduckCredentialsHelper = mock(BlackduckCredentialsHelper.class);
+        when(blackduckCredentialsHelper.getApiTokenByCredentialsId(POLARIS_CREDENTIALS_ID))
                 .thenReturn(Optional.of(POLARIS_TOKEN));
 
-        JenkinsProxyHelper jenkinsProxyHelper = Mockito.mock(JenkinsProxyHelper.class);
-        Mockito.when(jenkinsProxyHelper.getProxyInfo(POLARIS_URL)).thenReturn(ProxyInfo.NO_PROXY_INFO);
+        JenkinsProxyHelper jenkinsProxyHelper = mock(JenkinsProxyHelper.class);
+        when(jenkinsProxyHelper.getProxyInfo(POLARIS_URL)).thenReturn(ProxyInfo.NO_PROXY_INFO);
 
         PolarisGlobalConfig polarisGlobalConfig = new PolarisGlobalConfig();
         PolarisServerConfigBuilder polarisServerConfigBuilder = polarisGlobalConfig.createPolarisServerConfigBuilder(
@@ -132,19 +131,18 @@ public class PolarisGlobalConfigTest {
     }
 
     @Test
-    public void testConfigDotXmlGet() throws ServletException, ParserConfigurationException, IOException {
+    void testConfigDotXmlGet() throws Exception {
         PolarisGlobalConfig detectGlobalConfig = new PolarisGlobalConfig();
-        StaplerRequest req = Mockito.mock(StaplerRequest.class);
-        StaplerResponse rsp = Mockito.mock(StaplerResponse.class);
-        Mockito.when(req.getMethod()).thenReturn("GET");
+        StaplerRequest req = mock(StaplerRequest.class);
+        StaplerResponse rsp = mock(StaplerResponse.class);
+        when(req.getMethod()).thenReturn("GET");
 
         ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
         ServletOutputStream servletOutputStream =
-                new FilterServletOutputStream(byteArrayOutputStream, Mockito.mock(ServletOutputStream.class));
-        Mockito.when(rsp.getOutputStream()).thenReturn(servletOutputStream);
+                new FilterServletOutputStream(byteArrayOutputStream, mock(ServletOutputStream.class));
+        when(rsp.getOutputStream()).thenReturn(servletOutputStream);
 
-        File pluginConfigFile =
-                new File(Jenkins.getInstance().getRootDir(), PolarisGlobalConfig.class.getName() + ".xml");
+        File pluginConfigFile = new File(Jenkins.get().getRootDir(), PolarisGlobalConfig.class.getName() + ".xml");
         FileUtils.write(pluginConfigFile, CONFIG_XML_CONTENTS, StandardCharsets.UTF_8);
 
         // The config file created above should be written to rsp output stream (byteArrayOutputStream)
@@ -154,17 +152,16 @@ public class PolarisGlobalConfigTest {
     }
 
     @Test
-    public void testConfigDotXmlPost() throws ServletException, ParserConfigurationException, IOException {
+    void testConfigDotXmlPost() throws Exception {
         PolarisGlobalConfig detectGlobalConfig = new PolarisGlobalConfig();
-        StaplerRequest req = Mockito.mock(StaplerRequest.class);
-        StaplerResponse rsp = Mockito.mock(StaplerResponse.class);
-        Mockito.when(req.getMethod()).thenReturn("POST");
+        StaplerRequest req = mock(StaplerRequest.class);
+        StaplerResponse rsp = mock(StaplerResponse.class);
+        when(req.getMethod()).thenReturn("POST");
 
         BufferedReader reader = new BufferedReader(new StringReader(CONFIG_XML_CONTENTS));
-        Mockito.when(req.getReader()).thenReturn(reader);
+        when(req.getReader()).thenReturn(reader);
 
-        File pluginConfigFile =
-                new File(Jenkins.getInstance().getRootDir(), PolarisGlobalConfig.class.getName() + ".xml");
+        File pluginConfigFile = new File(Jenkins.get().getRootDir(), PolarisGlobalConfig.class.getName() + ".xml");
         assertFalse(pluginConfigFile.exists());
 
         // the XML read from the request should get saved to the plugin config file
@@ -176,11 +173,11 @@ public class PolarisGlobalConfigTest {
     }
 
     @Test
-    public void testDoFillPolarisCredentialsIdItems() {
+    void testDoFillPolarisCredentialsIdItems() {
         PolarisGlobalConfig detectGlobalConfig = new PolarisGlobalConfig();
         ListBoxModel listBoxModel = detectGlobalConfig.doFillPolarisCredentialsIdItems();
         assertEquals("- none -", listBoxModel.get(0).name);
         assertEquals("", listBoxModel.get(0).value);
-        assertEquals(false, listBoxModel.get(0).selected);
+        assertFalse(listBoxModel.get(0).selected);
     }
 }

@@ -1,9 +1,9 @@
 package com.blackduck.integration.jenkins.polaris.extensions.tools;
 
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.mockito.Mockito.mock;
 
-import com.blackduck.integration.exception.IntegrationException;
 import com.blackduck.integration.jenkins.extensions.JenkinsIntLogger;
 import com.blackduck.integration.polaris.common.cli.PolarisDownloadUtility;
 import java.io.File;
@@ -13,14 +13,14 @@ import java.nio.file.Paths;
 import java.util.Collection;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.filefilter.TrueFileFilter;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.SystemUtils;
-import org.junit.Test;
-import org.junit.platform.commons.util.StringUtils;
-import org.mockito.Mockito;
+import org.junit.jupiter.api.Test;
 
 // If env var TEST_POLARIS_URL is set, testInstall() downloads the Coverity on Polaris CLI from that Polaris server
-public class FindOrInstallPolarisCliTestIT {
-    public static final String POLARIS_URL_ENVVAR_NAME = "TEST_POLARIS_URL";
+class FindOrInstallPolarisCliTestIT {
+
+    private static final String POLARIS_URL_ENVVAR_NAME = "TEST_POLARIS_URL";
     private static final int POLARIS_CLI_DOWNLOAD_TIMEOUT_SECONDS = 90;
     private static final String INSTALLATION_DIR_PARENT_PATH = "out/test/polariscli";
     private static final String POLARIS_VERSIONFILE_NAME = "polarisVersion.txt";
@@ -28,14 +28,14 @@ public class FindOrInstallPolarisCliTestIT {
     private static final String POLARIS_WINDOWS_BINARY = "polaris.exe";
 
     @Test
-    public void testInstall() throws IntegrationException {
+    void testInstall() throws Exception {
         String polarisServerUrl = System.getenv(POLARIS_URL_ENVVAR_NAME);
         assumeTrue(
-                "Environment variable TEST_POLARIS_URL is not set. Skipping FindOrInstallPolarisCliTest.testInstall().",
-                StringUtils.isNotBlank(polarisServerUrl));
+                StringUtils.isNotBlank(polarisServerUrl),
+                "Environment variable TEST_POLARIS_URL is not set. Skipping FindOrInstallPolarisCliTest.testInstall().");
 
         System.out.printf("Attempting to download Coverity on Polaris CLI from %s\n", polarisServerUrl);
-        JenkinsIntLogger jenkinsIntLogger = Mockito.mock(JenkinsIntLogger.class);
+        JenkinsIntLogger jenkinsIntLogger = mock(JenkinsIntLogger.class);
         File requestedInstallationDirParent = new File(INSTALLATION_DIR_PARENT_PATH);
         FileUtils.deleteQuietly(requestedInstallationDirParent); // Force a new download
 
@@ -58,11 +58,11 @@ public class FindOrInstallPolarisCliTestIT {
                 .toPath()
                 .resolve(PolarisDownloadUtility.POLARIS_CLI_INSTALL_DIRECTORY)
                 .resolve(POLARIS_VERSIONFILE_NAME);
-        assertTrue("Expected " + versionFile.toString() + " to exist but it did not.", Files.exists(versionFile));
+        assertTrue(Files.exists(versionFile), "Expected " + versionFile + " to exist but it did not.");
 
         // Verify bin directory exists
         Path bin = Paths.get(returnedInstallationDirPath).resolve("bin");
-        assertTrue("Expected " + bin.toString() + " to exist but it did not.", Files.exists(bin));
+        assertTrue(Files.exists(bin), "Expected " + bin + " to exist but it did not.");
 
         // Verify executable exists
         Path executable;
@@ -72,7 +72,7 @@ public class FindOrInstallPolarisCliTestIT {
             executable = bin.resolve(POLARIS_LINUX_BINARY);
         }
 
-        assertTrue("Expected " + executable.toString() + " to exist but it did not.", Files.exists(executable));
+        assertTrue(Files.exists(executable), "Expected " + executable + " to exist but it did not.");
     }
 
     private long countMatchingFilepaths(File dir, String pathSubstring) {
