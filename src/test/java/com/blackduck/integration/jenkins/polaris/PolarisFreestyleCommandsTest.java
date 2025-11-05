@@ -1,6 +1,8 @@
 package com.blackduck.integration.jenkins.polaris;
 
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.blackduck.integration.exception.IntegrationException;
 import com.blackduck.integration.jenkins.extensions.ChangeBuildStatusTo;
@@ -13,7 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-public class PolarisFreestyleCommandsTest {
+class PolarisFreestyleCommandsTest {
+
     private static final String POLARIS_CLI_NAME = "polarisCliName";
     private static final String POLARIS_ARGUMENTS = "polarisArguments";
     private static final String CHANGE_SET_FILE_PATH = "path/to/changeSetFile.txt";
@@ -34,12 +37,12 @@ public class PolarisFreestyleCommandsTest {
     private FreestyleCreateChangeSetFile createChangeSetFile;
 
     @BeforeEach
-    public void setUpMocks() {
+    void beforeEach() {
         logger = JenkinsIntLogger.logToStandardOut();
-        mockedCliRunner = Mockito.mock(PolarisCliRunner.class);
-        mockedIssueChecker = Mockito.mock(PolarisIssueChecker.class);
-        mockedBuildService = Mockito.mock(JenkinsBuildService.class);
-        mockedChangeSetFileCreator = Mockito.mock(ChangeSetFileCreator.class);
+        mockedCliRunner = mock(PolarisCliRunner.class);
+        mockedIssueChecker = mock(PolarisIssueChecker.class);
+        mockedBuildService = mock(JenkinsBuildService.class);
+        mockedChangeSetFileCreator = mock(ChangeSetFileCreator.class);
 
         waitForIssues = new WaitForIssues();
         waitForIssues.setBuildStatusForIssues(ChangeBuildStatusTo.FAILURE);
@@ -52,17 +55,11 @@ public class PolarisFreestyleCommandsTest {
     }
 
     @Test
-    public void testPreserveNullTimeout() throws Throwable {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenReturn(STATUS_CODE_SUCCESS);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(CHANGE_SET_FILE_PATH);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testPreserveNullTimeout() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenReturn(STATUS_CODE_SUCCESS);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(CHANGE_SET_FILE_PATH);
 
         waitForIssues.setJobTimeoutInMinutes(null);
 
@@ -71,209 +68,154 @@ public class PolarisFreestyleCommandsTest {
         polarisFreestyleCommands.runPolarisCliAndCheckForIssues(
                 POLARIS_CLI_NAME, POLARIS_ARGUMENTS, createChangeSetFile, waitForIssues);
 
-        Mockito.verify(mockedIssueChecker).getPolarisIssueCount(null);
+        verify(mockedIssueChecker).getPolarisIssueCount(null);
     }
 
     @Test
-    public void testRunPolarisCliAndCheckForIssuesSuccess() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenReturn(STATUS_CODE_SUCCESS);
-            Mockito.when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES))
-                    .thenReturn(NO_ISSUES);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(CHANGE_SET_FILE_PATH);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testRunPolarisCliAndCheckForIssuesSuccess() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenReturn(STATUS_CODE_SUCCESS);
+        when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES)).thenReturn(NO_ISSUES);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(CHANGE_SET_FILE_PATH);
 
         PolarisFreestyleCommands polarisFreestyleCommands = new PolarisFreestyleCommands(
                 logger, mockedBuildService, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
         polarisFreestyleCommands.runPolarisCliAndCheckForIssues(
                 POLARIS_CLI_NAME, POLARIS_ARGUMENTS, createChangeSetFile, waitForIssues);
 
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildInterrupted();
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildUnstable(Mockito.any());
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(String.class));
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(Exception.class));
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildAs(Mockito.any(ChangeBuildStatusTo.class));
+        verify(mockedBuildService, Mockito.never()).markBuildInterrupted();
+        verify(mockedBuildService, Mockito.never()).markBuildUnstable(Mockito.any());
+        verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(String.class));
+        verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(Exception.class));
+        verify(mockedBuildService, Mockito.never()).markBuildAs(Mockito.any(ChangeBuildStatusTo.class));
     }
 
     @Test
-    public void testRunPolarisCliAndCheckForIssuesCliFailure() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenReturn(STATUS_CODE_FAILURE);
-            Mockito.when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES))
-                    .thenReturn(NO_ISSUES);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(CHANGE_SET_FILE_PATH);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testRunPolarisCliAndCheckForIssuesCliFailure() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenReturn(STATUS_CODE_FAILURE);
+        when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES)).thenReturn(NO_ISSUES);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(CHANGE_SET_FILE_PATH);
 
         PolarisFreestyleCommands polarisFreestyleCommands = new PolarisFreestyleCommands(
                 logger, mockedBuildService, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
         polarisFreestyleCommands.runPolarisCliAndCheckForIssues(
                 POLARIS_CLI_NAME, POLARIS_ARGUMENTS, createChangeSetFile, waitForIssues);
 
-        Mockito.verify(mockedBuildService).markBuildFailed(Mockito.anyString());
+        verify(mockedBuildService).markBuildFailed(Mockito.anyString());
 
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildInterrupted();
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildUnstable(Mockito.any());
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(Exception.class));
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildAs(Mockito.any(ChangeBuildStatusTo.class));
+        verify(mockedBuildService, Mockito.never()).markBuildInterrupted();
+        verify(mockedBuildService, Mockito.never()).markBuildUnstable(Mockito.any());
+        verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(Exception.class));
+        verify(mockedBuildService, Mockito.never()).markBuildAs(Mockito.any(ChangeBuildStatusTo.class));
     }
 
     @Test
-    public void testRunPolarisCliAndCheckForIssuesCliFailureIssues() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenReturn(STATUS_CODE_SUCCESS);
-            Mockito.when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES))
-                    .thenReturn(SOME_ISSUES);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(CHANGE_SET_FILE_PATH);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testRunPolarisCliAndCheckForIssuesCliFailureIssues() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenReturn(STATUS_CODE_SUCCESS);
+        when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES)).thenReturn(SOME_ISSUES);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(CHANGE_SET_FILE_PATH);
 
         PolarisFreestyleCommands polarisFreestyleCommands = new PolarisFreestyleCommands(
                 logger, mockedBuildService, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
         polarisFreestyleCommands.runPolarisCliAndCheckForIssues(
                 POLARIS_CLI_NAME, POLARIS_ARGUMENTS, createChangeSetFile, waitForIssues);
 
-        Mockito.verify(mockedBuildService).markBuildAs(waitForIssues.getBuildStatusForIssues());
+        verify(mockedBuildService).markBuildAs(waitForIssues.getBuildStatusForIssues());
 
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildInterrupted();
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildUnstable(Mockito.any());
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.anyString());
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(Exception.class));
+        verify(mockedBuildService, Mockito.never()).markBuildInterrupted();
+        verify(mockedBuildService, Mockito.never()).markBuildUnstable(Mockito.any());
+        verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.anyString());
+        verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(Exception.class));
     }
 
     @Test
-    public void testRunPolarisCliAndCheckForIssuesCliInterrupted() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenThrow(new InterruptedException());
-            Mockito.when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES))
-                    .thenReturn(NO_ISSUES);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(CHANGE_SET_FILE_PATH);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testRunPolarisCliAndCheckForIssuesCliInterrupted() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenThrow(new InterruptedException());
+        when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES)).thenReturn(NO_ISSUES);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(CHANGE_SET_FILE_PATH);
 
         PolarisFreestyleCommands polarisFreestyleCommands = new PolarisFreestyleCommands(
                 logger, mockedBuildService, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
         polarisFreestyleCommands.runPolarisCliAndCheckForIssues(
                 POLARIS_CLI_NAME, POLARIS_ARGUMENTS, createChangeSetFile, waitForIssues);
 
-        Mockito.verify(mockedBuildService).markBuildInterrupted();
+        verify(mockedBuildService).markBuildInterrupted();
 
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildUnstable(Mockito.any());
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.anyString());
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(Exception.class));
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildAs(Mockito.any(ChangeBuildStatusTo.class));
+        verify(mockedBuildService, Mockito.never()).markBuildUnstable(Mockito.any());
+        verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.anyString());
+        verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(Exception.class));
+        verify(mockedBuildService, Mockito.never()).markBuildAs(Mockito.any(ChangeBuildStatusTo.class));
     }
 
     @Test
-    public void testRunPolarisCliAndCheckForIssuesCliUnexpectedException() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenThrow(new IOException());
-            Mockito.when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES))
-                    .thenReturn(NO_ISSUES);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(CHANGE_SET_FILE_PATH);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testRunPolarisCliAndCheckForIssuesCliUnexpectedException() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenThrow(new IOException());
+        when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES)).thenReturn(NO_ISSUES);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(CHANGE_SET_FILE_PATH);
 
         PolarisFreestyleCommands polarisFreestyleCommands = new PolarisFreestyleCommands(
                 logger, mockedBuildService, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
         polarisFreestyleCommands.runPolarisCliAndCheckForIssues(
                 POLARIS_CLI_NAME, POLARIS_ARGUMENTS, createChangeSetFile, waitForIssues);
 
-        Mockito.verify(mockedBuildService).markBuildUnstable(Mockito.any(IOException.class));
+        verify(mockedBuildService).markBuildUnstable(Mockito.any(IOException.class));
 
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildInterrupted();
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.anyString());
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(Exception.class));
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildAs(Mockito.any(ChangeBuildStatusTo.class));
+        verify(mockedBuildService, Mockito.never()).markBuildInterrupted();
+        verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.anyString());
+        verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(Exception.class));
+        verify(mockedBuildService, Mockito.never()).markBuildAs(Mockito.any(ChangeBuildStatusTo.class));
     }
 
     @Test
-    public void testRunPolarisCliAndCheckForIssuesCliIntegrationException() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenThrow(new IntegrationException());
-            Mockito.when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES))
-                    .thenReturn(NO_ISSUES);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(CHANGE_SET_FILE_PATH);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testRunPolarisCliAndCheckForIssuesCliIntegrationException() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenThrow(new IntegrationException());
+        when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES)).thenReturn(NO_ISSUES);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(CHANGE_SET_FILE_PATH);
 
         PolarisFreestyleCommands polarisFreestyleCommands = new PolarisFreestyleCommands(
                 logger, mockedBuildService, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
         polarisFreestyleCommands.runPolarisCliAndCheckForIssues(
                 POLARIS_CLI_NAME, POLARIS_ARGUMENTS, createChangeSetFile, waitForIssues);
 
-        Mockito.verify(mockedBuildService).markBuildFailed(Mockito.any(IntegrationException.class));
+        verify(mockedBuildService).markBuildFailed(Mockito.any(IntegrationException.class));
 
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildInterrupted();
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildUnstable(Mockito.any());
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.anyString());
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildAs(Mockito.any(ChangeBuildStatusTo.class));
+        verify(mockedBuildService, Mockito.never()).markBuildInterrupted();
+        verify(mockedBuildService, Mockito.never()).markBuildUnstable(Mockito.any());
+        verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.anyString());
+        verify(mockedBuildService, Mockito.never()).markBuildAs(Mockito.any(ChangeBuildStatusTo.class));
     }
 
     @Test
-    public void testRunPolarisCliAndCheckForIssuesCliSkipForEmptyChangeSet() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenThrow(new IntegrationException());
-            Mockito.when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES))
-                    .thenReturn(NO_ISSUES);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(null);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testRunPolarisCliAndCheckForIssuesCliSkipForEmptyChangeSet() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenThrow(new IntegrationException());
+        when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES)).thenReturn(NO_ISSUES);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(null);
 
         PolarisFreestyleCommands polarisFreestyleCommands = new PolarisFreestyleCommands(
                 logger, mockedBuildService, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
         polarisFreestyleCommands.runPolarisCliAndCheckForIssues(
                 POLARIS_CLI_NAME, POLARIS_ARGUMENTS, createChangeSetFile, waitForIssues);
 
-        Mockito.verify(mockedBuildService).markBuildAs(Mockito.any(ChangeBuildStatusTo.class));
-        try {
-            Mockito.verify(mockedCliRunner, Mockito.never()).runPolarisCli(Mockito.any(), Mockito.any(), Mockito.any());
-            Mockito.verify(mockedIssueChecker, Mockito.never()).getPolarisIssueCount(Mockito.any());
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+        verify(mockedBuildService).markBuildAs(Mockito.any(ChangeBuildStatusTo.class));
+        verify(mockedCliRunner, Mockito.never()).runPolarisCli(Mockito.any(), Mockito.any(), Mockito.any());
+        verify(mockedIssueChecker, Mockito.never()).getPolarisIssueCount(Mockito.any());
 
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildInterrupted();
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildUnstable(Mockito.any());
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.anyString());
-        Mockito.verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(IntegrationException.class));
+        verify(mockedBuildService, Mockito.never()).markBuildInterrupted();
+        verify(mockedBuildService, Mockito.never()).markBuildUnstable(Mockito.any());
+        verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.anyString());
+        verify(mockedBuildService, Mockito.never()).markBuildFailed(Mockito.any(IntegrationException.class));
     }
 }

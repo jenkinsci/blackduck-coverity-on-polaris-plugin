@@ -7,12 +7,12 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 
-public class PolarisCliVersionHandlerTest {
+class PolarisCliVersionHandlerTest {
 
     private final PolarisCliVersionHandler versionHandler = new PolarisCliVersionHandler();
 
     @Test
-    public void testExtractPolarisCliVersion_ValidLogForOlderCli() throws Exception {
+    void testExtractPolarisCliVersion_ValidLogForOlderCli() throws Exception {
         String log = "Some random log\n"
                 + "[INFO] [b987uryi] Polaris Software Integrity Platform CLI Scan Client version - 2024.6.0\n"
                 + "Some other log";
@@ -24,7 +24,7 @@ public class PolarisCliVersionHandlerTest {
     }
 
     @Test
-    public void testExtractPolarisCliVersion_ValidLogNewCli() throws Exception {
+    void testExtractPolarisCliVersion_ValidLogNewCli() throws Exception {
         String log = "Some random log\n"
                 + "[INFO] [b987uryi] Coverity on Polaris Platform CLI Scan Client version - 2024.9.1\n"
                 + "Some other log";
@@ -36,7 +36,7 @@ public class PolarisCliVersionHandlerTest {
     }
 
     @Test
-    public void testExtractPolarisCliVersion_InvalidLog() throws Exception {
+    void testExtractPolarisCliVersion_InvalidLog() throws Exception {
         String log = "Some random log\n" + "No version info here\n" + "Some other log";
 
         InputStream logStream = new ByteArrayInputStream(log.getBytes(StandardCharsets.UTF_8));
@@ -46,7 +46,7 @@ public class PolarisCliVersionHandlerTest {
     }
 
     @Test
-    public void testComparePolarisVersions_SameVersion() {
+    void testComparePolarisVersions_SameVersion() {
         String version1 = "2024.6.0";
         String version2 = "2024.6.0";
 
@@ -56,7 +56,7 @@ public class PolarisCliVersionHandlerTest {
     }
 
     @Test
-    public void testComparePolarisVersions_Version1GreaterThanVersion2() {
+    void testComparePolarisVersions_Version1GreaterThanVersion2() {
         String version1 = "2024.6.0";
         String version2 = "2023.5.1";
 
@@ -66,7 +66,7 @@ public class PolarisCliVersionHandlerTest {
     }
 
     @Test
-    public void testComparePolarisVersions_Version1LessThanVersion2() {
+    void testComparePolarisVersions_Version1LessThanVersion2() {
         String version1 = "2023.5.1";
         String version2 = "2024.6.0";
 
@@ -76,7 +76,7 @@ public class PolarisCliVersionHandlerTest {
     }
 
     @Test
-    public void testComparePolarisVersions_PatchVersion() {
+    void testComparePolarisVersions_PatchVersion() {
         String version1 = "2023.5.1";
         String version2 = "2023.5.0";
 
@@ -86,7 +86,7 @@ public class PolarisCliVersionHandlerTest {
     }
 
     @Test
-    public void testComparePolarisVersions_DevBuildVersion() {
+    void testComparePolarisVersions_DevBuildVersion() {
         String version1 = "1.24.33";
         String version2 = "2023.9.0";
 

@@ -1,10 +1,11 @@
 package com.blackduck.integration.polaris.common.configuration;
 
-import static junit.framework.TestCase.assertNotNull;
-import static junit.framework.TestCase.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,12 +13,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import org.apache.commons.io.FileUtils;
-import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-public class PolarisServerConfigBuilderTest {
+class PolarisServerConfigBuilderTest {
+
     @Test
-    public void testSimpleValidConfig() {
+    void testSimpleValidConfig() {
         PolarisServerConfigBuilder polarisServerConfigBuilder = createBuilderWithoutAccessToken();
 
         polarisServerConfigBuilder.setAccessToken("fake but valid (not blank) access token");
@@ -27,7 +28,7 @@ public class PolarisServerConfigBuilderTest {
     }
 
     @Test
-    public void testPopulatedFromEnvironment() {
+    void testPopulatedFromEnvironment() {
         PolarisServerConfigBuilder polarisServerConfigBuilder = PolarisServerConfig.newBuilder();
 
         Map<String, String> fakeEnvironment = new HashMap<>();
@@ -37,35 +38,34 @@ public class PolarisServerConfigBuilderTest {
         polarisServerConfigBuilder.setProperties(fakeEnvironment.entrySet());
 
         assertTrue(polarisServerConfigBuilder.isValid());
-        Assertions.assertEquals("fake but valid (not blank) access token", polarisServerConfigBuilder.getAccessToken());
-        Assertions.assertEquals(
-                "http://www.google.com/fake_but_valid_not_blank_url", polarisServerConfigBuilder.getUrl());
-        Assertions.assertEquals(120, polarisServerConfigBuilder.getTimeoutInSeconds());
+        assertEquals("fake but valid (not blank) access token", polarisServerConfigBuilder.getAccessToken());
+        assertEquals("http://www.google.com/fake_but_valid_not_blank_url", polarisServerConfigBuilder.getUrl());
+        assertEquals(120, polarisServerConfigBuilder.getTimeoutInSeconds());
     }
 
     @Test
-    public void testInvalidTimeoutFromEnvironment() {
+    void testInvalidTimeoutFromEnvironment() {
         PolarisServerConfigBuilder polarisServerConfigBuilder = PolarisServerConfig.newBuilder();
 
         Map<String, String> fakeEnvironment = new HashMap<>();
         fakeEnvironment.put("polaris.timeout.in.seconds", "invalid - not numeric");
         polarisServerConfigBuilder.setProperties(fakeEnvironment.entrySet());
 
-        Assertions.assertEquals(
+        assertEquals(
                 PolarisServerConfigBuilder.DEFAULT_TIMEOUT_SECONDS, polarisServerConfigBuilder.getTimeoutInSeconds());
     }
 
     @Test
-    public void testUrlConfigFromEnvironment() {
+    void testUrlConfigFromEnvironment() {
         PolarisServerConfigBuilder polarisServerConfigBuilder = PolarisServerConfig.newBuilder();
         polarisServerConfigBuilder.setAccessToken("fake but valid (not blank) access token");
         polarisServerConfigBuilder.setTimeoutInSeconds(120);
 
-        Assertions.assertFalse(polarisServerConfigBuilder.isValid());
+        assertFalse(polarisServerConfigBuilder.isValid());
 
         Map<String, String> fakeEnvironment = new HashMap<>();
         polarisServerConfigBuilder.setProperties(fakeEnvironment.entrySet());
-        Assertions.assertFalse(polarisServerConfigBuilder.isValid());
+        assertFalse(polarisServerConfigBuilder.isValid());
 
         fakeEnvironment.put("POLARIS_SERVER_URL", "http://www.google.com/fake_but_valid_not_blank_url");
         polarisServerConfigBuilder.setProperties(fakeEnvironment.entrySet());
@@ -82,7 +82,7 @@ public class PolarisServerConfigBuilderTest {
     }
 
     @Test
-    public void testResolveAccessTokenFromUserHome() throws IOException {
+    void testResolveAccessTokenFromUserHome() throws Exception {
         Path testUserHome = Files.createTempDirectory("polarisBuilder_userhome");
         File polarisHome = new File(testUserHome.toFile(), ".swip");
         polarisHome.mkdirs();
@@ -94,14 +94,14 @@ public class PolarisServerConfigBuilderTest {
         properties.put("user.home", testUserHome.toString());
 
         PolarisServerConfigBuilder polarisServerConfigBuilder = createBuilderWithoutAccessToken();
-        Assertions.assertFalse(polarisServerConfigBuilder.isValid());
+        assertFalse(polarisServerConfigBuilder.isValid());
 
         polarisServerConfigBuilder.setProperties(properties.entrySet());
         assertTrue(polarisServerConfigBuilder.isValid());
     }
 
     @Test
-    public void testResolveAccessTokenFromPolarisHomeEnvVar() throws IOException {
+    void testResolveAccessTokenFromPolarisHomeEnvVar() throws Exception {
         Path testPolarisHome = Files.createTempDirectory("polarisBuilder_polarishome");
         File accessTokenFile = new File(testPolarisHome.toFile(), ".access_token");
 
@@ -110,14 +110,14 @@ public class PolarisServerConfigBuilderTest {
         properties.put("polaris.home", testPolarisHome.toString());
 
         PolarisServerConfigBuilder polarisServerConfigBuilder = createBuilderWithoutAccessToken();
-        Assertions.assertFalse(polarisServerConfigBuilder.isValid());
+        assertFalse(polarisServerConfigBuilder.isValid());
 
         polarisServerConfigBuilder.setProperties(properties.entrySet());
         assertTrue(polarisServerConfigBuilder.isValid());
     }
 
     @Test
-    public void testResolveAccessTokenFromFilePath() throws IOException {
+    void testResolveAccessTokenFromFilePath() throws Exception {
         Path testAccessToken = Files.createTempFile("polarisBuilder_access_token", null);
 
         FileUtils.writeStringToFile(
@@ -126,29 +126,29 @@ public class PolarisServerConfigBuilderTest {
         properties.put("polaris.access.token.file", testAccessToken.toString());
 
         PolarisServerConfigBuilder polarisServerConfigBuilder = createBuilderWithoutAccessToken();
-        Assertions.assertFalse(polarisServerConfigBuilder.isValid());
+        assertFalse(polarisServerConfigBuilder.isValid());
 
         polarisServerConfigBuilder.setProperties(properties.entrySet());
         assertTrue(polarisServerConfigBuilder.isValid());
 
         PolarisServerConfig polarisServerConfig = polarisServerConfigBuilder.build();
-        Assertions.assertEquals("fake but valid not blank access token", polarisServerConfig.getAccessToken());
+        assertEquals("fake but valid not blank access token", polarisServerConfig.getAccessToken());
     }
 
     @Test
-    public void testResolveAccessTokenFromEnvVar() {
+    void testResolveAccessTokenFromEnvVar() {
         Map<String, String> properties = new HashMap<>();
         properties.put("polaris.access.token", "fake but valid not blank access token");
 
         PolarisServerConfigBuilder polarisServerConfigBuilder = createBuilderWithoutAccessToken();
-        Assertions.assertFalse(polarisServerConfigBuilder.isValid());
+        assertFalse(polarisServerConfigBuilder.isValid());
 
         polarisServerConfigBuilder.setProperties(properties.entrySet());
         assertTrue(polarisServerConfigBuilder.isValid());
     }
 
     @Test
-    public void testCommonSwipConfig() {
+    void testCommonSwipConfig() {
         Map<String, String> commonSwipUserEnvironment = new HashMap<>();
         commonSwipUserEnvironment.put("POLARIS_SERVER_URL", "http://www.google.com");
         commonSwipUserEnvironment.put("POLARIS_ACCESS_TOKEN", "fake but valid not blank access token");
@@ -165,12 +165,12 @@ public class PolarisServerConfigBuilderTest {
         }
 
         PolarisServerConfig polarisServerConfig = polarisServerConfigBuilder.build();
-        Assertions.assertEquals(
+        assertEquals(
                 "http://www.google.com", polarisServerConfig.getPolarisUrl().toString());
-        Assertions.assertEquals("fake but valid not blank access token", polarisServerConfig.getAccessToken());
+        assertEquals("fake but valid not blank access token", polarisServerConfig.getAccessToken());
     }
 
-    private PolarisServerConfigBuilder createBuilderWithoutAccessToken() {
+    private static PolarisServerConfigBuilder createBuilderWithoutAccessToken() {
         PolarisServerConfigBuilder polarisServerConfigBuilder = PolarisServerConfig.newBuilder();
 
         polarisServerConfigBuilder.setUrl("http://www.google.com/fake_but_valid_not_blank_url");

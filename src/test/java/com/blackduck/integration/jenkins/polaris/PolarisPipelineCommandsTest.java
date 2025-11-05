@@ -1,8 +1,8 @@
 package com.blackduck.integration.jenkins.polaris;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.blackduck.integration.jenkins.exception.JenkinsUserFriendlyException;
 import com.blackduck.integration.jenkins.extensions.JenkinsIntLogger;
@@ -11,9 +11,9 @@ import com.blackduck.integration.polaris.common.exception.PolarisIntegrationExce
 import java.io.IOException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 
-public class PolarisPipelineCommandsTest {
+class PolarisPipelineCommandsTest {
+
     private static final String POLARIS_CLI_NAME = "polarisCliName";
     private static final String POLARIS_ARGUMENTS = "polarisArguments";
     private static final String CHANGE_SET_FILE_PATH = "path/to/changeSetFile.txt";
@@ -33,11 +33,11 @@ public class PolarisPipelineCommandsTest {
     private PipelineCreateChangeSetFile createChangeSetFile;
 
     @BeforeEach
-    public void setUpMocks() {
+    void beforeEach() {
         logger = JenkinsIntLogger.logToStandardOut();
-        mockedCliRunner = Mockito.mock(PolarisCliRunner.class);
-        mockedIssueChecker = Mockito.mock(PolarisIssueChecker.class);
-        mockedChangeSetFileCreator = Mockito.mock(ChangeSetFileCreator.class);
+        mockedCliRunner = mock(PolarisCliRunner.class);
+        mockedIssueChecker = mock(PolarisIssueChecker.class);
+        mockedChangeSetFileCreator = mock(ChangeSetFileCreator.class);
 
         createChangeSetFile = new PipelineCreateChangeSetFile();
         createChangeSetFile.setExcluding(EXCLUSION_PATTERNS);
@@ -45,42 +45,26 @@ public class PolarisPipelineCommandsTest {
     }
 
     @Test
-    public void testExecutePolarisCliPipelineSuccess() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenReturn(STATUS_CODE_SUCCESS);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(CHANGE_SET_FILE_PATH);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testExecutePolarisCliPipelineSuccess() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenReturn(STATUS_CODE_SUCCESS);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(CHANGE_SET_FILE_PATH);
 
-        try {
-            PolarisPipelineCommands polarisPipelineCommands = new PolarisPipelineCommands(
-                    logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
-            int actualExitCode = polarisPipelineCommands.runPolarisCli(
-                    POLARIS_CLI_NAME, POLARIS_ARGUMENTS, true, createChangeSetFile);
+        PolarisPipelineCommands polarisPipelineCommands =
+                new PolarisPipelineCommands(logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
+        int actualExitCode =
+                polarisPipelineCommands.runPolarisCli(POLARIS_CLI_NAME, POLARIS_ARGUMENTS, true, createChangeSetFile);
 
-            assertEquals(STATUS_CODE_SUCCESS, actualExitCode);
-        } catch (Exception e) {
-            fail("An unexpected exception occurred.", e);
-        }
+        assertEquals(STATUS_CODE_SUCCESS, actualExitCode);
     }
 
     @Test
-    public void testExecutePolarisCliPipelineException() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenThrow(new IOException());
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(CHANGE_SET_FILE_PATH);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testExecutePolarisCliPipelineException() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenThrow(new IOException());
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(CHANGE_SET_FILE_PATH);
 
         PolarisPipelineCommands polarisPipelineCommands =
                 new PolarisPipelineCommands(logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
@@ -91,42 +75,26 @@ public class PolarisPipelineCommandsTest {
     }
 
     @Test
-    public void testExecutePolarisCliPipelineFailureReturnStatus() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenReturn(STATUS_CODE_FAILURE);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(CHANGE_SET_FILE_PATH);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testExecutePolarisCliPipelineFailureReturnStatus() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenReturn(STATUS_CODE_FAILURE);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(CHANGE_SET_FILE_PATH);
 
-        try {
-            PolarisPipelineCommands polarisPipelineCommands = new PolarisPipelineCommands(
-                    logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
-            int actualExitCode = polarisPipelineCommands.runPolarisCli(
-                    POLARIS_CLI_NAME, POLARIS_ARGUMENTS, true, createChangeSetFile);
+        PolarisPipelineCommands polarisPipelineCommands =
+                new PolarisPipelineCommands(logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
+        int actualExitCode =
+                polarisPipelineCommands.runPolarisCli(POLARIS_CLI_NAME, POLARIS_ARGUMENTS, true, createChangeSetFile);
 
-            assertEquals(STATUS_CODE_FAILURE, actualExitCode);
-        } catch (Exception e) {
-            fail("An unexpected exception occurred.", e);
-        }
+        assertEquals(STATUS_CODE_FAILURE, actualExitCode);
     }
 
     @Test
-    public void testExecutePolarisCliPipelineFailureDoNotReturnStatus() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenReturn(STATUS_CODE_FAILURE);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(CHANGE_SET_FILE_PATH);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testExecutePolarisCliPipelineFailureDoNotReturnStatus() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenReturn(STATUS_CODE_FAILURE);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(CHANGE_SET_FILE_PATH);
 
         PolarisPipelineCommands polarisPipelineCommands =
                 new PolarisPipelineCommands(logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
@@ -137,17 +105,11 @@ public class PolarisPipelineCommandsTest {
     }
 
     @Test
-    public void testExecutePolarisCliPipelineSkipDoNotReturnCode() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenReturn(STATUS_CODE_FAILURE);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(null);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testExecutePolarisCliPipelineSkipDoNotReturnCode() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenReturn(STATUS_CODE_FAILURE);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(null);
 
         createChangeSetFile.setReturnSkipCode(Boolean.FALSE);
 
@@ -160,111 +122,62 @@ public class PolarisPipelineCommandsTest {
     }
 
     @Test
-    public void testExecutePolarisCliPipelineSkipReturnCode() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenReturn(STATUS_CODE_FAILURE);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(null);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testExecutePolarisCliPipelineSkipReturnCode() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenReturn(STATUS_CODE_FAILURE);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(null);
 
         createChangeSetFile.setReturnSkipCode(Boolean.TRUE);
 
-        try {
-            PolarisPipelineCommands polarisPipelineCommands = new PolarisPipelineCommands(
-                    logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
-            int actualExitCode = polarisPipelineCommands.runPolarisCli(
-                    POLARIS_CLI_NAME, POLARIS_ARGUMENTS, false, createChangeSetFile);
+        PolarisPipelineCommands polarisPipelineCommands =
+                new PolarisPipelineCommands(logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
+        int actualExitCode =
+                polarisPipelineCommands.runPolarisCli(POLARIS_CLI_NAME, POLARIS_ARGUMENTS, false, createChangeSetFile);
 
-            assertEquals(STATUS_CODE_SKIP, actualExitCode);
-        } catch (Exception e) {
-            fail("An unexpected exception occurred.", e);
-        }
+        assertEquals(STATUS_CODE_SKIP, actualExitCode);
     }
 
     @Test
-    public void testExecutePolarisCliPipelineSkipDefaultBehavior() {
-        try {
-            Mockito.when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
-                    .thenReturn(STATUS_CODE_FAILURE);
-            Mockito.when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
-                    .thenReturn(null);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testExecutePolarisCliPipelineSkipDefaultBehavior() throws Exception {
+        when(mockedCliRunner.runPolarisCli(POLARIS_CLI_NAME, CHANGE_SET_FILE_PATH, POLARIS_ARGUMENTS))
+                .thenReturn(STATUS_CODE_FAILURE);
+        when(mockedChangeSetFileCreator.createChangeSetFile(EXCLUSION_PATTERNS, INCLUSION_PATTERNS))
+                .thenReturn(null);
 
-        try {
-            PolarisPipelineCommands polarisPipelineCommands = new PolarisPipelineCommands(
-                    logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
-            int actualExitCode = polarisPipelineCommands.runPolarisCli(
-                    POLARIS_CLI_NAME, POLARIS_ARGUMENTS, false, createChangeSetFile);
+        PolarisPipelineCommands polarisPipelineCommands =
+                new PolarisPipelineCommands(logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
+        int actualExitCode =
+                polarisPipelineCommands.runPolarisCli(POLARIS_CLI_NAME, POLARIS_ARGUMENTS, false, createChangeSetFile);
 
-            assertEquals(STATUS_CODE_SKIP, actualExitCode);
-        } catch (Exception e) {
-            fail("An unexpected exception occurred.", e);
-        }
+        assertEquals(STATUS_CODE_SKIP, actualExitCode);
     }
 
     @Test
-    public void testCheckForPolarisIssuesSuccess() {
-        try {
-            Mockito.when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES))
-                    .thenReturn(NO_ISSUES);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testCheckForPolarisIssuesSuccess() throws Exception {
+        when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES)).thenReturn(NO_ISSUES);
 
-        try {
-            PolarisPipelineCommands polarisPipelineCommands = new PolarisPipelineCommands(
-                    logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
-            int actualIssueCount = polarisPipelineCommands.checkForIssues(JOB_TIMEOUT_IN_MINUTES, true);
+        PolarisPipelineCommands polarisPipelineCommands =
+                new PolarisPipelineCommands(logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
+        int actualIssueCount = polarisPipelineCommands.checkForIssues(JOB_TIMEOUT_IN_MINUTES, true);
 
-            assertEquals(NO_ISSUES, actualIssueCount);
-        } catch (Exception e) {
-            fail("An unexpected exception occurred.", e);
-        }
+        assertEquals(NO_ISSUES, actualIssueCount);
     }
 
     @Test
-    public void testCheckForPolarisIssuesFailureReturnIssues() {
-        try {
-            Mockito.when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES))
-                    .thenReturn(SOME_ISSUES);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testCheckForPolarisIssuesFailureReturnIssues() throws Exception {
+        when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES)).thenReturn(SOME_ISSUES);
 
-        try {
-            PolarisPipelineCommands polarisPipelineCommands = new PolarisPipelineCommands(
-                    logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
-            int actualIssueCount = polarisPipelineCommands.checkForIssues(JOB_TIMEOUT_IN_MINUTES, true);
+        PolarisPipelineCommands polarisPipelineCommands =
+                new PolarisPipelineCommands(logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);
+        int actualIssueCount = polarisPipelineCommands.checkForIssues(JOB_TIMEOUT_IN_MINUTES, true);
 
-            assertEquals(SOME_ISSUES, actualIssueCount);
-        } catch (Exception e) {
-            fail("An unexpected exception occurred.", e);
-        }
+        assertEquals(SOME_ISSUES, actualIssueCount);
     }
 
     @Test
-    public void testCheckForPolarisIssuesFailureDoNotReturnIssues() {
-        try {
-            Mockito.when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES))
-                    .thenReturn(SOME_ISSUES);
-        } catch (Exception e) {
-            fail(
-                    "An unexpected exception occurred when preparing the test for setup. Please correct the test code.",
-                    e);
-        }
+    void testCheckForPolarisIssuesFailureDoNotReturnIssues() throws Exception {
+        when(mockedIssueChecker.getPolarisIssueCount(JOB_TIMEOUT_IN_MINUTES)).thenReturn(SOME_ISSUES);
 
         PolarisPipelineCommands polarisPipelineCommands =
                 new PolarisPipelineCommands(logger, mockedChangeSetFileCreator, mockedCliRunner, mockedIssueChecker);

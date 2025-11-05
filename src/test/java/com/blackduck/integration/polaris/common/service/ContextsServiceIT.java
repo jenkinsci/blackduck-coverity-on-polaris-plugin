@@ -1,10 +1,8 @@
 package com.blackduck.integration.polaris.common.service;
 
-import static org.junit.Assert.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-import com.blackduck.integration.exception.IntegrationException;
 import com.blackduck.integration.log.IntLogger;
 import com.blackduck.integration.log.LogLevel;
 import com.blackduck.integration.log.PrintStreamIntLogger;
@@ -18,11 +16,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.platform.commons.util.StringUtils;
 
-public class ContextsServiceIT {
+class ContextsServiceIT {
+
     private ContextsService contextsService;
 
     @BeforeEach
-    public void createContextsService() {
+    void beforeEach() {
         PolarisServerConfigBuilder polarisServerConfigBuilder = PolarisServerConfig.newBuilder();
         polarisServerConfigBuilder.setUrl(System.getenv("TEST_POLARIS_URL"));
         polarisServerConfigBuilder.setAccessToken(System.getenv("POLARIS_ACCESS_TOKEN"));
@@ -39,22 +38,18 @@ public class ContextsServiceIT {
     }
 
     @Test
-    public void testGetCurrentContext() {
-        try {
-            Optional<PolarisResource<ContextAttributes>> currentContext = contextsService.getCurrentContext();
-            if (currentContext.isPresent()) {
-                assertTrue(currentContext
-                        .map(PolarisResource::getAttributes)
-                        .map(ContextAttributes::getCurrent)
-                        .orElse(Boolean.FALSE));
-            } else {
-                assertTrue(contextsService.getAllContexts().stream()
-                        .map(PolarisResource::getAttributes)
-                        .map(ContextAttributes::getCurrent)
-                        .noneMatch(Boolean.TRUE::equals));
-            }
-        } catch (IntegrationException e) {
-            fail("ContextsService encountered an unexpected exception when retrieving all contexts:", e);
+    void testGetCurrentContext() throws Exception {
+        Optional<PolarisResource<ContextAttributes>> currentContext = contextsService.getCurrentContext();
+        if (currentContext.isPresent()) {
+            assertTrue(currentContext
+                    .map(PolarisResource::getAttributes)
+                    .map(ContextAttributes::getCurrent)
+                    .orElse(Boolean.FALSE));
+        } else {
+            assertTrue(contextsService.getAllContexts().stream()
+                    .map(PolarisResource::getAttributes)
+                    .map(ContextAttributes::getCurrent)
+                    .noneMatch(Boolean.TRUE::equals));
         }
     }
 }

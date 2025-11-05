@@ -1,6 +1,10 @@
 package com.blackduck.integration.polaris.common.rest;
 
-import com.blackduck.integration.exception.IntegrationException;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
 import com.blackduck.integration.log.LogLevel;
 import com.blackduck.integration.log.PrintStreamIntLogger;
 import com.blackduck.integration.rest.HttpUrl;
@@ -13,9 +17,10 @@ import org.apache.http.client.methods.HttpUriRequest;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-public class AccessTokenErrorTestIT {
+class AccessTokenErrorTestIT {
+
     @Test
-    public void unauthorizedTest() throws IntegrationException {
+    void unauthorizedTest() throws Exception {
         AccessTokenPolarisHttpClient httpClient = new AccessTokenPolarisHttpClient(
                 new PrintStreamIntLogger(System.out, LogLevel.INFO),
                 300,
@@ -26,15 +31,15 @@ public class AccessTokenErrorTestIT {
                 new AuthenticationSupport());
 
         String authHeader = "Authorization";
-        HttpUriRequest request = Mockito.mock(HttpUriRequest.class);
-        Mockito.when(request.containsHeader(authHeader)).thenReturn(true);
-        Mockito.doNothing().when(request).removeHeaders(authHeader);
+        HttpUriRequest request = mock(HttpUriRequest.class);
+        when(request.containsHeader(authHeader)).thenReturn(true);
+        doNothing().when(request).removeHeaders(authHeader);
 
-        Response response = Mockito.mock(Response.class);
-        Mockito.when(response.getStatusCode()).thenReturn(RestConstants.UNAUTHORIZED_401);
+        Response response = mock(Response.class);
+        when(response.getStatusCode()).thenReturn(RestConstants.UNAUTHORIZED_401);
 
         httpClient.handleErrorResponse(request, response);
-        Mockito.verify(request, Mockito.times(1)).removeHeaders(authHeader);
-        Mockito.verify(response, Mockito.times(1)).getStatusCode();
+        verify(request, Mockito.times(1)).removeHeaders(authHeader);
+        verify(response, Mockito.times(1)).getStatusCode();
     }
 }

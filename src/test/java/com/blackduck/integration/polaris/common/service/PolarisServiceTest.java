@@ -1,11 +1,10 @@
 package com.blackduck.integration.polaris.common.service;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.fail;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-import com.blackduck.integration.exception.IntegrationException;
 import com.blackduck.integration.log.IntLogger;
 import com.blackduck.integration.log.LogLevel;
 import com.blackduck.integration.log.PrintStreamIntLogger;
@@ -15,7 +14,6 @@ import com.blackduck.integration.polaris.common.api.PolarisResource;
 import com.blackduck.integration.polaris.common.api.model.JobAttributes;
 import com.blackduck.integration.polaris.common.request.PolarisRequestFactory;
 import com.blackduck.integration.polaris.common.rest.AccessTokenPolarisHttpClient;
-import com.blackduck.integration.polaris.common.rest.AccessTokenPolarisHttpClientTestIT;
 import com.blackduck.integration.rest.HttpUrl;
 import com.blackduck.integration.rest.proxy.ProxyInfo;
 import com.blackduck.integration.rest.request.Request;
@@ -39,15 +37,19 @@ import org.mockito.ArgumentMatcher;
 import org.mockito.Mockito;
 import org.opentest4j.AssertionFailedError;
 
-public class PolarisServiceTest {
-    public static String PAGE_ONE_OFFSET = "0";
-    public static String PAGE_TWO_OFFSET = "1";
-    public static String PAGE_THREE_OFFSET = "2";
-    public static String PAGE_FOUR_OFFSET = "3";
+class PolarisServiceTest {
+
+    private static final String ENV_POLARIS_URL = "TEST_POLARIS_URL";
+    private static final String ENV_POLARIS_ACCESS_TOKEN = "POLARIS_ACCESS_TOKEN";
+
+    private static final String PAGE_ONE_OFFSET = "0";
+    private static final String PAGE_TWO_OFFSET = "1";
+    private static final String PAGE_THREE_OFFSET = "2";
+    private static final String PAGE_FOUR_OFFSET = "3";
 
     private final HttpUrl BASE_URL = new HttpUrl("https://google.com");
 
-    public PolarisServiceTest() throws IntegrationException {
+    public PolarisServiceTest() throws Exception {
         // This constructor is left empty as it's only responsible for handling the HttpUrl exception.
     }
 
@@ -80,15 +82,15 @@ public class PolarisServiceTest {
     }
 
     @Test
-    public void createDefaultPolarisGetRequestTest() throws IntegrationException {
+    void createDefaultPolarisGetRequestTest() {
         Request request = PolarisRequestFactory.createDefaultPagedGetRequest(BASE_URL);
         assertNotNull(request);
     }
 
     @Test
-    public void executeGetRequestTestIT() throws IntegrationException {
-        String testPolarisUrl = System.getenv(AccessTokenPolarisHttpClientTestIT.ENV_POLARIS_URL);
-        String accessToken = System.getenv(AccessTokenPolarisHttpClientTestIT.ENV_POLARIS_ACCESS_TOKEN);
+    void executeGetRequestTestIT() throws Exception {
+        String testPolarisUrl = System.getenv(ENV_POLARIS_URL);
+        String accessToken = System.getenv(ENV_POLARIS_ACCESS_TOKEN);
 
         assumeTrue(StringUtils.isNotBlank(testPolarisUrl));
         assumeTrue(StringUtils.isNotBlank(accessToken));
@@ -120,57 +122,41 @@ public class PolarisServiceTest {
 
     @ParameterizedTest
     @MethodSource("createGetAllMockData")
-    public void testGetAll(Map<String, String> offsetsToResults, int pageSize, int expectedTotal)
-            throws IntegrationException {
+    void testGetAll(Map<String, String> offsetsToResults, int pageSize, int expectedTotal) throws Exception {
         HttpUrl apiHttpUrl = BASE_URL.appendRelativeUrl("/api/jobs/jobs");
 
-        AccessTokenPolarisHttpClient polarisHttpClient = Mockito.mock(AccessTokenPolarisHttpClient.class);
+        AccessTokenPolarisHttpClient polarisHttpClient = mock(AccessTokenPolarisHttpClient.class);
         mockClientBehavior(polarisHttpClient, apiHttpUrl, offsetsToResults, "jobs_no_more_results.json");
 
         PolarisJsonTransformer polarisJsonTransformer =
                 new PolarisJsonTransformer(new Gson(), new PrintStreamIntLogger(System.out, LogLevel.INFO));
         PolarisService polarisService = new PolarisService(polarisHttpClient, polarisJsonTransformer, pageSize);
-        try {
-            List<PolarisResource<JobAttributes>> allPagesResponse =
-                    polarisService.getAll(apiHttpUrl, JobAttributes.class);
-            assertEquals(expectedTotal, allPagesResponse.size());
-        } catch (IntegrationException e) {
-            fail(
-                    "Mocked response caused PolarisService::GetAllResponses to throw an unexpected IntegrationException, which should never happen in this test.",
-                    e);
-        }
+        List<PolarisResource<JobAttributes>> allPagesResponse = polarisService.getAll(apiHttpUrl, JobAttributes.class);
+        assertEquals(expectedTotal, allPagesResponse.size());
     }
 
     private void mockClientBehavior(
             AccessTokenPolarisHttpClient polarisHttpClient,
             HttpUrl url,
             Map<String, String> offsetsToResults,
-            String emptyResultsPage) {
-        try {
-            for (Map.Entry<String, String> entry : offsetsToResults.entrySet()) {
-                Response response = Mockito.mock(Response.class);
-                Mockito.when(response.getContentString()).thenReturn(getPreparedContentStringFrom(entry.getValue()));
+            String emptyResultsPage)
+            throws Exception {
+        for (Map.Entry<String, String> entry : offsetsToResults.entrySet()) {
+            Response response = mock(Response.class);
+            when(response.getContentString()).thenReturn(getPreparedContentStringFrom(entry.getValue()));
 
-                ArgumentMatcher<Request> isMockedRequest = request -> requestMatches(request, url, entry.getKey());
-                Mockito.when(polarisHttpClient.execute(Mockito.argThat(isMockedRequest)))
-                        .thenReturn(response);
-            }
-
-            Response emptyResponse = Mockito.mock(Response.class);
-            Mockito.when(emptyResponse.getContentString()).thenReturn(getPreparedContentStringFrom(emptyResultsPage));
-            ArgumentMatcher<Request> isOutOfBounds =
-                    request -> requestOffsetOutOfBounds(request, url, offsetsToResults);
-
-            Mockito.when(polarisHttpClient.execute(Mockito.argThat(isOutOfBounds)))
-                    .thenReturn(emptyResponse)
-                    .thenThrow(new AssertionFailedError(
-                            "Client requested more pages after getting back a page of empty results."));
-        } catch (IOException | IntegrationException e) {
-            fail(
-                    "Unexpected " + e.getClass()
-                            + " was thrown while mocking client behavior. Please check the test for errors.",
-                    e);
+            ArgumentMatcher<Request> isMockedRequest = request -> requestMatches(request, url, entry.getKey());
+            when(polarisHttpClient.execute(Mockito.argThat(isMockedRequest))).thenReturn(response);
         }
+
+        Response emptyResponse = mock(Response.class);
+        when(emptyResponse.getContentString()).thenReturn(getPreparedContentStringFrom(emptyResultsPage));
+        ArgumentMatcher<Request> isOutOfBounds = request -> requestOffsetOutOfBounds(request, url, offsetsToResults);
+
+        when(polarisHttpClient.execute(Mockito.argThat(isOutOfBounds)))
+                .thenReturn(emptyResponse)
+                .thenThrow(new AssertionFailedError(
+                        "Client requested more pages after getting back a page of empty results."));
     }
 
     private Boolean requestMatches(Request request, HttpUrl url, String offset) {
@@ -181,7 +167,7 @@ public class PolarisServiceTest {
         return false;
     }
 
-    private Boolean requestOffsetOutOfBounds(Request request, HttpUrl url, Map<String, String> offsetsToResults) {
+    private boolean requestOffsetOutOfBounds(Request request, HttpUrl url, Map<String, String> offsetsToResults) {
         if (null != request && request.getUrl().equals(url)) {
             return request.getQueryParameters().get(PolarisRequestFactory.OFFSET_PARAMETER).stream()
                     .noneMatch(offsetsToResults::containsKey);
@@ -189,7 +175,7 @@ public class PolarisServiceTest {
         return false;
     }
 
-    private String getPreparedContentStringFrom(String resourceName) throws IOException {
+    private String getPreparedContentStringFrom(String resourceName) throws Exception {
         try (InputStream inputStream = getClass().getResourceAsStream("/PolarisService/" + resourceName)) {
             if (inputStream == null) {
                 throw new IOException("Resource not found: " + resourceName);

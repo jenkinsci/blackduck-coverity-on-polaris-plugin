@@ -3,8 +3,9 @@ package com.blackduck.integration.polaris.common;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
-import com.blackduck.integration.exception.IntegrationException;
 import com.blackduck.integration.log.BufferedIntLogger;
 import com.blackduck.integration.log.IntLogger;
 import com.blackduck.integration.log.LogLevel;
@@ -25,11 +26,12 @@ import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-public class PolarisDownloadUtilityTest {
+class PolarisDownloadUtilityTest {
+
     private static final String FAKE_BUT_VALID_DOWNLOAD_URL = "http://www.google.com";
 
     @Test
-    public void testActualDownload() throws IntegrationException {
+    void testActualDownload() throws Exception {
         String polarisCLIDownloadUrl = System.getenv("POLARIS_SERVER_URL");
         String polarisCLIDownloadPath = System.getenv("POLARIS_CLI_DOWNLOAD_PATH");
         assumeTrue(StringUtils.isNotBlank(polarisCLIDownloadUrl));
@@ -42,18 +44,18 @@ public class PolarisDownloadUtilityTest {
 
         Optional<String> polarisCliPath = polarisDownloadUtility.getOrDownloadPolarisCliExecutable();
         assertTrue(polarisCliPath.isPresent());
-        assertTrue(polarisCliPath.get().length() > 0);
+        assertFalse(polarisCliPath.get().isEmpty());
     }
 
     @Test
-    public void testInitialDownload() throws Exception {
+    void testInitialDownload() throws Exception {
         InputStream zipFileStream = getClass().getResourceAsStream("/swip_mac.zip");
-        Response mockResponse = Mockito.mock(Response.class);
-        Mockito.when(mockResponse.getContent()).thenReturn(zipFileStream);
-        Mockito.when(mockResponse.getLastModified()).thenReturn(Long.MAX_VALUE);
+        Response mockResponse = mock(Response.class);
+        when(mockResponse.getContent()).thenReturn(zipFileStream);
+        when(mockResponse.getLastModified()).thenReturn(Long.MAX_VALUE);
 
-        IntHttpClient mockIntHttpClient = Mockito.mock(IntHttpClient.class);
-        Mockito.when(mockIntHttpClient.execute(Mockito.any(Request.class))).thenReturn(mockResponse);
+        IntHttpClient mockIntHttpClient = mock(IntHttpClient.class);
+        when(mockIntHttpClient.execute(Mockito.any(Request.class))).thenReturn(mockResponse);
 
         IntLogger intLogger = new SilentIntLogger();
         Path tempDirectory = Files.createTempDirectory(null);
@@ -71,16 +73,16 @@ public class PolarisDownloadUtilityTest {
         Optional<String> polarisCliPath = polarisDownloadUtility.getOrDownloadPolarisCliExecutable();
 
         assertTrue(polarisCliPath.isPresent());
-        assertTrue(polarisCliPath.get().length() > 0);
+        assertFalse(polarisCliPath.get().isEmpty());
     }
 
     @Test
-    public void testNotDownloadIfNotUpdatedOnServer() throws Exception {
-        Response mockResponse = Mockito.mock(Response.class);
-        Mockito.when(mockResponse.getLastModified()).thenReturn(0L);
+    void testNotDownloadIfNotUpdatedOnServer() throws Exception {
+        Response mockResponse = mock(Response.class);
+        when(mockResponse.getLastModified()).thenReturn(0L);
 
-        IntHttpClient mockIntHttpClient = Mockito.mock(IntHttpClient.class);
-        Mockito.when(mockIntHttpClient.execute(Mockito.any(Request.class))).thenReturn(mockResponse);
+        IntHttpClient mockIntHttpClient = mock(IntHttpClient.class);
+        when(mockIntHttpClient.execute(Mockito.any(Request.class))).thenReturn(mockResponse);
 
         BufferedIntLogger intLogger = new BufferedIntLogger();
 
@@ -103,14 +105,14 @@ public class PolarisDownloadUtilityTest {
     }
 
     @Test
-    public void testDownloadIfServerUpdated() throws Exception {
+    void testDownloadIfServerUpdated() throws Exception {
         InputStream zipFileStream = getClass().getResourceAsStream("/swip_mac.zip");
-        Response mockResponse = Mockito.mock(Response.class);
-        Mockito.when(mockResponse.getContent()).thenReturn(zipFileStream);
-        Mockito.when(mockResponse.getLastModified()).thenReturn(Long.MAX_VALUE);
+        Response mockResponse = mock(Response.class);
+        when(mockResponse.getContent()).thenReturn(zipFileStream);
+        when(mockResponse.getLastModified()).thenReturn(Long.MAX_VALUE);
 
-        IntHttpClient mockIntHttpClient = Mockito.mock(IntHttpClient.class);
-        Mockito.when(mockIntHttpClient.execute(Mockito.any(Request.class))).thenReturn(mockResponse);
+        IntHttpClient mockIntHttpClient = mock(IntHttpClient.class);
+        when(mockIntHttpClient.execute(Mockito.any(Request.class))).thenReturn(mockResponse);
 
         BufferedIntLogger intLogger = new BufferedIntLogger();
 
@@ -139,7 +141,7 @@ public class PolarisDownloadUtilityTest {
         Optional<String> polarisCliPath = polarisDownloadUtility.getOrDownloadPolarisCliExecutable();
 
         assertTrue(polarisCliPath.isPresent());
-        assertTrue(polarisCliPath.get().length() > 0);
+        assertFalse(polarisCliPath.get().isEmpty());
         assertFalse(directoryOfPreviousExtraction.exists());
         assertTrue(intLogger.getOutputString(LogLevel.WARN).contains("There were items"));
         assertTrue(intLogger.getOutputString(LogLevel.WARN).contains("that are being deleted"));
